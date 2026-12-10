@@ -6,13 +6,15 @@
 
 把 306 个景点、地铁线网、区县边界和一份 AI 生成的行程，装进一张可以随手拖动的地图里。
 
+[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-xjca.wteng0919.cn-9d2f28?style=flat-square)](https://xjca.wteng0919.cn)
+[![API](https://img.shields.io/badge/API-api.wteng0919.cn-3f6b5c?style=flat-square)](https://api.wteng0919.cn/docs)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
 [![MapLibre](https://img.shields.io/badge/MapLibre_GL-6-295da5?style=flat-square)](https://maplibre.org/)
 [![Turf](https://img.shields.io/badge/Turf.js-7-6c9a3f?style=flat-square)](https://turfjs.org/)
 [![License](https://img.shields.io/badge/License-MIT-c9a227?style=flat-square)](#许可证)
 
-[功能](#功能) · [快速开始](#快速开始) · [项目结构](#项目结构) · [架构](#架构) · [设计取舍](#设计取舍) · [接口](#与后端对接)
+[功能](#功能) · [界面](#界面) · [线上部署](#线上部署) · [快速开始](#快速开始) · [项目结构](#项目结构) · [设计取舍](#设计取舍) · [接口](#与后端对接)
 
 </div>
 
@@ -103,6 +105,116 @@ npm run dev
 
 ---
 
+## 线上部署
+
+| 服务 | 地址 | 位置 |
+|---|---|---|
+| 前端 | **https://xjca.wteng0919.cn** | Vercel（Git 推送自动构建） |
+| 后端 API | **https://api.wteng0919.cn** | 阿里云 ECS · Docker Compose |
+| 接口文档 | https://api.wteng0919.cn/docs | Swagger UI |
+
+```bash
+curl https://api.wteng0919.cn/health
+# {"status":"ok","db":"up"}
+```
+
+`/health` 会真的 `SELECT 1` 探一次库——它返回 `db: "up"`，说明 Nginx、Uvicorn、PostGIS 三段链路都是通的。
+
+### 架构
+
+```mermaid
+flowchart TB
+  B[浏览器]
+
+  subgraph V[Vercel]
+    F[静态站点 · 全球 CDN<br/>xjca.wteng0919.cn]
+  end
+
+  subgraph A[阿里云 ECS]
+    N[Nginx · 443 / TLS]
+    U[Uvicorn · FastAPI<br/>127.0.0.1:8000]
+    P[(PostgreSQL 17<br/>PostGIS 3.5)]
+  end
+
+  D[DeepSeek API]
+
+  B -->|HTML / JS / 瓦片| F
+  B -->|/api/v1/*| N
+  N --> U
+  U --> P
+  U -.->|挑点| D
+
+  style F fill:#f4ecdf,stroke:#ad8749,color:#211d17
+  style N fill:#ece0cd,stroke:#ad8749,color:#211d17
+  style U fill:#3f6b5c,stroke:#2c4a40,color:#f4ecdf
+  style P fill:#9d2f28,stroke:#7e241f,color:#f4ecdf
+  style D fill:#6b46c1,stroke:#4c3191,color:#f4ecdf
+  style B fill:#ffffff,stroke:#887d6c,color:#211d17
+```
+
+> 前端和后端分属两个域，**没有在同域下挂反向代理**——这样前端可以走 CDN、后端可以独立扩缩，代价是要显式配 CORS。
+
+### 前后端分离踩过的两个点
+
+**① CORS 必须精确到域名**
+
+前后端不同源时，后端的 `allow_origins` 要包含 `https://xjca.wteng0919.cn`。
+漏了的表现很有迷惑性：`curl` 一切正常、Postman 正常，**只有浏览器红字** `blocked by CORS policy`。
+
+**② API 地址是构建期注入的**
+
+Vite 的 `import.meta.env.VITE_API_BASE` 在 **build 时**被静态替换，不是运行时读环境变量。
+改完必须在 Vercel 重新 Deploy，改完刷新页面是没用的。
+
+### 前端（Vercel）
+
+| 配置项 | 值 |
+|---|---|
+| Framework Preset | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Environment | `VITE_API_BASE=https://api.wteng0919.cn/api/v1` |
+
+### 后端（阿里云 ECS）
+
+```bash
+docker compose up -d                  # api + postgis 两个容器
+docker compose logs -f api            # 看启动日志
+```
+
+Nginx 只做一件事——把 443 转到本机 8000：
+
+```nginx
+server {
+    server_name api.wteng0919.cn;
+
+    location / {
+        proxy_pass         http://127.0.0.1:8000;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+certbot --nginx -d api.wteng0919.cn    # 签发 + 自动改写 443 配置
+systemctl status certbot.timer         # 续期由这个 timer 负责
+```
+
+> 容器端口只绑 `127.0.0.1:8000`，数据库端口**不要**映射到公网。公网入口只有 Nginx 一个。
+
+### 上线自检
+
+- [x] `GET /health` → `{"status":"ok","db":"up"}`
+- [x] 线上 `?demo=classic` 能生成行程（说明 CORS 与 API 地址都对）
+- [x] HTTPS 证书有效、自动续期
+- [x] `.env` 未进仓库（`DEEPSEEK_API_KEY` / `DATABASE_URL` 都只在服务器上）
+- [ ] 接口限流——`/itinerary` 每次调用都会消耗 token，公网暴露需要考虑
+
+---
+
 ## 快速开始
 
 ### 前置
@@ -120,6 +232,12 @@ npm run dev              # → http://localhost:5173
 
 > 开发期前端请求 `/api/v1/**`，由 Vite 代理转发到 `127.0.0.1:8000`，**不触发 CORS**。
 > 用 `localhost` 而不是 `127.0.0.1` 打开——Vite 默认只监听 IPv6 回环。
+
+不想本地起后端？把 `.env` 改成直连线上：
+
+```ini
+VITE_API_BASE=https://api.wteng0919.cn/api/v1
+```
 
 ### 构建
 
@@ -175,7 +293,7 @@ webgis-lab/
 
 ---
 
-## 架构
+## 前端架构
 
 ### 请求链路
 
@@ -263,7 +381,7 @@ MapLibre 画在 WebGL canvas 上，html2canvas 读的是 DOM，截出来永远�
 
 ## 与后端对接
 
-Base URL：`/api/v1`（可用 `VITE_API_BASE` 覆盖）。
+Base URL：线上 `https://api.wteng0919.cn/api/v1`，本地走 Vite 代理的 `/api/v1`。线上版本 `0.5.0`。
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
@@ -310,6 +428,8 @@ warnings                  → 抽屉顶部黄框
 - **美食是街区级**：库里没有餐厅表，推荐的是最近的 `street` / `mall`（回民街、SKP 这类），不是具体店铺。
 - **距离是直线**：`@turf/length` 走 Haversine，真实路网通常 ×1.3。
 - **不分页**：首屏一次拉 306 条（`limit=1000`），数据量再大需要改成分页或视口查询。
+- **单实例部署**：ECS 上只有一个 Uvicorn 进程，没有多副本和反代缓存，并发上限就是它。
+- **分享链接不过期**：`trips` 表只增不删，长期需要 TTL 或定时清理。
 
 ---
 
@@ -317,14 +437,18 @@ warnings                  → 抽屉顶部黄框
 
 - [ ] 视口驱动的按需加载（bbox 查询）
 - [ ] 行程支持多酒店锚点
+- [ ] `/itinerary` 加限流与结果缓存
 - [ ] PWA 离线底图
 - [ ] 移动端抽屉支持手势拖拽
+- [ ] 分享链接 30 天过期
 
 ---
 
 ## 配套后端
 
-`xian-trail-api`：FastAPI + SQLAlchemy 2.0 + PostGIS 3.5 + DeepSeek。
+线上：**https://api.wteng0919.cn** · 文档 `/docs` · 版本 `0.5.0`
+
+`xian-trail-api`：FastAPI + SQLAlchemy 2.0 + PostGIS 3.5 + DeepSeek，Docker Compose 部署在阿里云 ECS。
 
 职责划分很干脆：**后端负责「哪些点值得去、怎么排最顺」，前端负责「怎么让人看懂并且能改」**。
 
