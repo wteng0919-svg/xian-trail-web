@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "name": "xian_wall_demo",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "西安城墙（粗略示意）",
+        "kind": "polygon"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [108.9324, 34.2524],
+            [108.9532, 34.2524],
+            [108.9532, 34.2724],
+            [108.9324, 34.2724],
+            [108.9324, 34.2524]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "长安中轴线（示意）",
+        "kind": "line"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [108.9427, 34.2185],
+          [108.9427, 34.2524],
+          [108.9427, 34.2624],
+          [108.9427, 34.2724],
+          [108.9427, 34.301]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "永宁门（示意点）",
+        "kind": "point"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [108.9427, 34.2524]
+      }
+    }
+  ]
+}

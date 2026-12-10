@@ -1,0 +1,29 @@
+{
+  "name": "webgis-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "寻迹长安：西安沉浸式旅游地图，Vue 3 + Vite + MapLibre GL JS",
+  "scripts": {
+    "copy:worker": "node scripts/copy-maplibre-worker.mjs",
+    "predev": "npm run copy:worker",
+    "dev": "vite",
+    "prebuild": "npm run copy:worker",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@turf/area": "^7.4.0",
+    "@turf/boolean-point-in-polygon": "^7.4.0",
+    "@turf/circle": "^7.4.0",
+    "@turf/helpers": "^7.4.0",
+    "@turf/length": "^7.4.0",
+    "axios": "^1.22.0",
+    "maplibre-gl": "^6.19.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.11",
+    "vite": "^8.3.8"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "type": "FeatureCollection",
+  "name": "central_axis_demo",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "北京中轴线（示意）",
+        "kind": "line"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [116.3953, 39.9402],
+          [116.3966, 39.9252],
+          [116.397, 39.9181],
+          [116.3975, 39.9033],
+          [116.3979, 39.899],
+          [116.398, 39.872]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "故宫轮廓（粗略示意）",
+        "kind": "polygon"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [116.3902, 39.912],
+            [116.4042, 39.912],
+            [116.4042, 39.9232],
+            [116.3902, 39.9232],
+            [116.3902, 39.912]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "永定门（示意点）",
+        "kind": "point"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [116.398, 39.872]
+      }
+    }
+  ]
+}

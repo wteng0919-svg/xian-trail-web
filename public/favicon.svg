@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="9" fill="#9d2f28" stroke="#d6b77a" stroke-width="2" />
+  <text x="32" y="27" text-anchor="middle" font-family="'Songti SC','STSong','SimSun',serif" font-size="18" fill="#f6ecda">長</text>
+  <text x="32" y="46" text-anchor="middle" font-family="'Songti SC','STSong','SimSun',serif" font-size="18" fill="#f6ecda">安</text>
+  <path d="M15 51h34" stroke="#d6b77a" stroke-width="1.4" opacity=".75" />
+  <path d="M19 51v-4h4v4M27 51v-4h10v4M40 51v-4h4v4" fill="#f6ecda" opacity=".9" />
+</svg>
